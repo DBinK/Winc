@@ -148,8 +148,10 @@ pub(crate) struct NoteKey {
     index: usize,
     /// 当前文本中的行，从 0 起。
     line: usize,
-    /// 是否为行号栏中的图标，否则为行尾的文字。
+    /// 是否为行号栏中的图标，否则为行尾的文字或区间背景高亮。
     gutter: bool,
+    /// 是否为覆盖在正文上的区间背景高亮（普通左键留给编辑器，按住修饰键才触发点击）。
+    pub(crate) range: bool,
 }
 
 /// 当前文本的一行上绘制的一个标注。
@@ -294,6 +296,7 @@ impl<'a> ShownNotes<'a> {
                     index,
                     line,
                     gutter: false,
+                    range: false,
                 },
                 note: &items[index],
                 plugin,
@@ -369,6 +372,7 @@ impl<'a> ShownNotes<'a> {
                         index,
                         line,
                         gutter: false,
+                        range: true,
                     },
                     note,
                     col_start,
@@ -645,11 +649,21 @@ mod tests {
         let mid: Vec<_> = shown.ranges_on(2, 15).collect();
         assert_eq!(mid.len(), 1);
         assert_eq!((mid[0].2, mid[0].3), (0, 15));
+        assert!(mid[0].0.range);
+        assert!(shown.get(mid[0].0).is_some());
 
         let end: Vec<_> = shown.ranges_on(3, 12).collect();
         assert_eq!(end.len(), 1);
         assert_eq!((end[0].2, end[0].3), (0, 6));
 
         assert_eq!(shown.ranges_on(4, 12).count(), 0);
+        let stale = NoteKey {
+            serial: 7,
+            index: 0,
+            line: 4,
+            gutter: false,
+            range: true,
+        };
+        assert!(shown.get(stale).is_none());
     }
 }

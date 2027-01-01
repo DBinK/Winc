@@ -1023,7 +1023,7 @@ impl App {
                 self.send_http_request(Some(line));
             }
             Target::PluginNote(key) => {
-                if self.plugin_note_clicked(key) {
+                if (!key.range || self.command_held()) && self.plugin_note_clicked(key) {
                     return;
                 }
                 // 图标没有自己的操作时，点击与没有图标时相同。
