@@ -62,6 +62,39 @@ pub struct InlineMarks {
     pub continuous: [Vec<bool>; 2],
 }
 
+/// 外部差异提供者（`winc/diff`）返回的标记类别。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiffMarkKind {
+    /// 新增。
+    Insert,
+    /// 删除。
+    Delete,
+    /// 更新。
+    Update,
+    /// 移动。
+    Move,
+}
+
+/// 外部差异提供者（`winc/diff`）给出的单行字符区间标记。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiffMark {
+    /// 行内从 0 起的字符列区间。
+    pub range: Range<usize>,
+    /// 标记类别。
+    pub kind: DiffMarkKind,
+    /// 移动标记在对侧对应的行号（从 0 起）。
+    pub target_line: Option<usize>,
+}
+
+/// 外部差异提供者（`winc/diff`）给出的两侧逐行标记，按从 0 起的行号索引。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ExternalMarks {
+    /// 左侧每一行的标记列表。
+    pub old: Vec<Vec<DiffMark>>,
+    /// 右侧每一行的标记列表。
+    pub new: Vec<Vec<DiffMark>>,
+}
+
 /// 计算一段改动中两侧逐行的逐词标记；纯新增、纯删除或超过 `INLINE_LIMIT` 行时返回 `None`。
 pub fn inline_marks(old: &Rope, new: &Rope, hunk: &LineHunk) -> Option<InlineMarks> {
     if hunk.old.is_empty()

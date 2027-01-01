@@ -478,6 +478,7 @@ pub const MAIN_FIELDS: &[&str] = &[
     "binaries",
     "completion",
     "formatting",
+    "diff",
     "hover",
     "worktrees",
     "messages",
@@ -488,6 +489,9 @@ pub const COMPLETION_FIELDS: &[&str] = &["languages", "triggerCharacters", "tran
 
 /// `main.formatting` 可用的键。
 pub const FORMATTING_FIELDS: &[&str] = &["languages"];
+
+/// `main.diff` 可用的键。
+pub const DIFF_FIELDS: &[&str] = &["languages"];
 
 /// `main.hover` 可用的键。
 pub const HOVER_FIELDS: &[&str] = &["languages"];

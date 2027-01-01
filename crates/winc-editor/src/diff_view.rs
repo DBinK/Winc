@@ -22,7 +22,9 @@ pub use crate::git::{BlameSource, BlameVersion};
 
 mod inline;
 mod layout;
-pub use inline::{InlineMarks, inline_marks, mark_span, marks_cover_line};
+pub use inline::{
+    DiffMark, DiffMarkKind, ExternalMarks, InlineMarks, inline_marks, mark_span, marks_cover_line,
+};
 
 /// 改动前后各自保留的未改动行数（行）。
 ///
@@ -332,6 +334,8 @@ pub struct DiffView {
     pub hunks: Vec<LineHunk>,
     /// 每段改动的逐词标记，下标同 `hunks`；纯新增、纯删除、超过 `INLINE_LIMIT` 的改动为 `None`。
     pub inline: Vec<Option<InlineMarks>>,
+    /// 外部差异提供者（`winc/diff`）给出的逐行结构化标记；为 `None` 时使用内置 `inline`。
+    pub external_marks: Option<ExternalMarks>,
     /// 两侧各自的显示行：`rows[LEFT]`、`rows[RIGHT]`。
     pub rows: [Vec<SideRow>; 2],
     /// 每段改动在两侧占用的显示行，下标同 `hunks`；该侧没有行时为插入位置上的空区间。
@@ -449,6 +453,7 @@ impl DiffView {
             file_pair: None,
             hunks,
             inline,
+            external_marks: None,
             rows: [Vec::new(), Vec::new()],
             hunk_rows: [Vec::new(), Vec::new()],
             fold_rows: Vec::new(),
@@ -577,6 +582,7 @@ impl DiffView {
         }
         self.hunks = compared.hunks;
         self.inline = compared.inline;
+        self.external_marks = None;
         self.keys = compared.keys;
         self.widest.set(None);
         self.layout();

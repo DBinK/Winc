@@ -261,6 +261,8 @@ pub enum DiffTarget {
     Include(usize),
     /// 切换提交时是否包含一行：（侧，行号，从 0 起）。
     IncludeLine(usize, usize),
+    /// 外部差异提供者的移动跳转：（目标侧，目标行号，从 0 起）。仅在按住 `Ctrl/Cmd` 时拦截点击。
+    MoveJump(usize, usize),
 }
 
 /// 差异中点击、拖选的单位：单击按字，双击按词，三击（或点击行号）按行。
@@ -476,6 +478,36 @@ impl App {
             DiffTarget::Revert(hunk) => self.revert_diff_hunk(hunk),
             DiffTarget::Include(hunk) => self.toggle_diff_hunk(hunk),
             DiffTarget::IncludeLine(side, line) => self.toggle_diff_line(side, line),
+            DiffTarget::MoveJump(side, line) => {
+                if let Some(index) = self.editor.active {
+                    let top = self
+                        .editor
+                        .documents
+                        .get_mut(index)
+                        .and_then(|d| d.diff.as_deref_mut())
+                        .map(|view| {
+                            let mut row = view.row_of(side, line);
+                            if let Some(SideRow::Fold { gap, .. }) = view.rows[side].get(row) {
+                                view.expand(*gap);
+                                row = view.row_of(side, line);
+                            }
+                            let visible = f64::from(
+                                diff_body_height(self.layout.editor, view) / self.fonts.line_height,
+                            );
+                            let center = visible * 0.35;
+                            let row = row as f64;
+                            if view.shares_scroll() {
+                                view.pos_of(side, row) - center
+                            } else {
+                                view.pos_of_top(side, (row - center).max(0.0), visible)
+                            }
+                        });
+                    if let Some(top) = top {
+                        let max = self.max_scroll_line();
+                        set_scroll_line(&mut self.editor.documents[index], top.clamp(0.0, max));
+                    }
+                }
+            }
         }
         self.request_redraw();
     }
@@ -633,6 +665,7 @@ impl App {
     pub(crate) fn sync_diff_source(&mut self, index: usize) {
         self.sync_file_pair(index, false);
         self.sync_diff(index, false);
+        self.sync_diff_provider(index);
     }
 
     /// 同步差异标签 `index` 的右侧，`now` 为 `true` 时无论文件大小都同步比较。
@@ -745,6 +778,9 @@ impl App {
             view.apply(done.new, done.compared);
             view.source = Some(done.revision);
             view.new.title = worktree_title(done.dirty).to_owned();
+            if let Some(index) = self.editor.index_of(done.id) {
+                self.sync_diff_provider(index);
+            }
             self.clamp_scroll();
             self.request_redraw();
         }
@@ -1181,6 +1217,8 @@ pub struct DiffState {
     pub(crate) cross: Option<(Instant, crate::app::diff::DiffCross)>,
     /// 大文件的差异在后台重新比较。
     pub(crate) rediff: RediffState,
+    /// 外部差异提供者（`winc/diff`）的调度状态。
+    pub(in crate::app) provider: crate::app::plugins::code::diff_provider::DiffProviderState,
     /// 等右侧的远端文档读好后再应用的回退及其比较快照。
     pub(in crate::app) revert_after_load: Option<DeferredRevert>,
     /// 右侧的远端文档读好前输入的文字：差异标签、文件路径和文字。

@@ -306,6 +306,7 @@ impl App {
         }
         self.forget_plugin_hover(Some(generation));
         self.fail_plugin_formats(plugin);
+        self.fail_plugin_diffs(plugin);
         self.clear_plugin_problem_sources(problems.as_slice());
         self.code_terminals_stop(terminals);
         self.code_asks_tick();
@@ -372,6 +373,7 @@ impl App {
         self.forget_plugin_hover(None);
         for id in plugins_stopped {
             self.fail_plugin_formats(&id);
+            self.fail_plugin_diffs(&id);
         }
         self.code_terminals_stop(terminals);
         self.code_asks_tick();

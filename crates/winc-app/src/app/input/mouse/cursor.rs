@@ -332,7 +332,9 @@ impl App {
                     | crate::app::git::log::LogTarget::ToggleBranches
             ) | Hover::TerminalBlock(_)
                 | Hover::Diff(
-                    crate::app::DiffTarget::Sticky(..) | crate::app::DiffTarget::ImageZoom
+                    crate::app::DiffTarget::Sticky(..)
+                        | crate::app::DiffTarget::ImageZoom
+                        | crate::app::DiffTarget::MoveJump(..)
                 )
                 | Hover::MarkdownLink(_)
                 | Hover::MarkdownInsert(..)

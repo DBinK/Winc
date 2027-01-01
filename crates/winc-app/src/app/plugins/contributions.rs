@@ -72,6 +72,8 @@ pub(in crate::app) struct Contributions {
     pub(super) previews: Vec<(String, usize)>,
     /// 声明了格式化文档的代码插件标识，按插件在安装列表中的顺序排列。
     pub(super) code_formatters: Vec<String>,
+    /// 声明了结构化差异高亮的代码插件标识，按插件在安装列表中的顺序排列。
+    pub(super) code_diff_providers: Vec<String>,
     /// 主进程不能使用的代码插件及其原因，键为插件标识。
     pub(super) code_blocked: BTreeMap<String, hidden::Hidden>,
     /// 清单中指向可用页面或主进程动作的键绑定：插件序号、绑定在清单中的序号和目标。
@@ -631,6 +633,9 @@ impl Contributions {
                         );
                         if code.formatting.is_some() {
                             out.code_formatters.push(plugin.id.clone());
+                        }
+                        if code.diff.is_some() {
+                            out.code_diff_providers.push(plugin.id.clone());
                         }
                         out.code.insert(plugin.id.clone(), code);
                     }

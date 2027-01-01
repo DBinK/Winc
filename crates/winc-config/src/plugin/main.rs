@@ -14,7 +14,8 @@ use super::issue::{
     unknown_keys,
 };
 use super::keys::{
-    COMPLETION_FIELDS, FORMATTING_FIELDS, HOVER_FIELDS, MAIN_FIELDS, PAGE_FIELDS, PAGE_PLACES,
+    COMPLETION_FIELDS, DIFF_FIELDS, FORMATTING_FIELDS, HOVER_FIELDS, MAIN_FIELDS, PAGE_FIELDS,
+    PAGE_PLACES,
 };
 use super::scope::Scope;
 use super::snippets::split_owned;
@@ -58,6 +59,8 @@ pub struct MainProcess {
     pub completion: Option<CompletionSpec>,
     /// 进程格式化文档的声明，没有声明时为 `None`。
     pub formatting: Option<FormattingSpec>,
+    /// 进程提供结构化差异高亮的声明，没有声明时为 `None`。
+    pub diff: Option<DiffSpec>,
     /// 由进程转换语言服务器说明的文档语言标识，`*` 表示所有语言。进程还须跟踪这些文档，没有声明
     /// 时为空。
     pub hover: Vec<String>,
@@ -72,6 +75,13 @@ pub struct MainProcess {
 pub struct FormattingSpec {
     /// 由进程格式化的文档语言标识，`*` 表示所有语言。进程同时跟踪这些文档，与写在
     /// `documents` 中相同。
+    pub languages: Vec<String>,
+}
+
+/// 主进程为原生差异视图提供结构化高亮的方式。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiffSpec {
+    /// 由进程提供结构化差异高亮的文档语言标识，`*` 表示所有语言。
     pub languages: Vec<String>,
 }
 
@@ -215,6 +225,12 @@ impl MainProcess {
                 Json::object([("languages", patterns(&formatting.languages))]),
             ));
         }
+        if let Some(diff) = &self.diff {
+            fields.push((
+                "diff",
+                Json::object([("languages", patterns(&diff.languages))]),
+            ));
+        }
         if !self.hover.is_empty() {
             fields.push((
                 "hover",
@@ -290,6 +306,7 @@ impl MainProcess {
         let binaries = binaries::read(item, platforms, notes).map_err(|i| i.at("binaries"))?;
         let completion = read_completion(item, notes).map_err(|i| i.at("completion"))?;
         let formatting = read_formatting(item, notes).map_err(|i| i.at("formatting"))?;
+        let diff = read_diff(item, notes).map_err(|i| i.at("diff"))?;
         let hover = read_language_section(item, "hover", HOVER_FIELDS, notes)
             .map_err(|i| i.at("hover"))?
             .map_or_else(Vec::new, |(_, languages)| languages);
@@ -320,6 +337,7 @@ impl MainProcess {
             binaries,
             completion,
             formatting,
+            diff,
             hover,
             worktrees,
             messages,
@@ -436,6 +454,14 @@ fn read_formatting(item: &Json, notes: &mut Vec<Issue>) -> Result<Option<Formatt
         return Ok(None);
     };
     Ok(Some(FormattingSpec { languages }))
+}
+
+/// 读取 `main.diff`，没有时为 `None`。`languages` 必须写出且不为空。
+fn read_diff(item: &Json, notes: &mut Vec<Issue>) -> Result<Option<DiffSpec>, Issue> {
+    let Some((_, languages)) = read_language_section(item, "diff", DIFF_FIELDS, notes)? else {
+        return Ok(None);
+    };
+    Ok(Some(DiffSpec { languages }))
 }
 
 /// 读取 `main.completion.triggerCharacters`：每项恰为一个字符，重复的项只保留一次。没有时为空。

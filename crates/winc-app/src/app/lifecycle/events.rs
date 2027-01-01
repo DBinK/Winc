@@ -1447,6 +1447,7 @@ impl App {
         earliest(&mut wake, self.bench_wheel_tick(now));
 
         earliest(&mut wake, self.format_progress_tick(now));
+        earliest(&mut wake, self.diff_provider_tick(now));
 
         earliest(&mut wake, self.log_tick(now));
         earliest(&mut wake, self.definition_tick(now));

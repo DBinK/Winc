@@ -1675,6 +1675,27 @@
             }
           }
         },
+        "diff": {
+          "description": "Lets the process supply structured inline diff marks (insert, delete, update, move) for the native DiffView. Winc sends winc/diff {language, path, old: {text, title}, new: {text, title}} and falls back to built-in inline diff marks when the plugin returns null, fails or times out. When several plugins declare diff for a language, the first installed plugin is used.",
+          "type": "object",
+          "required": [
+            "languages"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "languages": {
+              "description": "Language ids, or \"*\" for every language, of the diff views the process enhances.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
         "hover": {
           "description": "Supply or transform hover documentation for followed documents in these languages. Winc shows any server documentation immediately and sends winc/hover {document, revision, position, contents} to the running process. With no server documentation, even without a language server, contents is an empty array. A nonempty reply replaces the text or opens the card. A null reply keeps the current text. Winc cancels pending requests when the card closes. Each plugin receives the result of the previous one in plugin id order.",
           "type": "object",

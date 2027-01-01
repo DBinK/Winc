@@ -213,6 +213,10 @@ fn limits() -> Json {
         ("hoverMs", number(language::TIMEOUT_MS)),
         ("formatMs", number(formatting::TIMEOUT.as_millis() as usize)),
         (
+            "diffMs",
+            number(code::diff_provider::TIMEOUT.as_millis() as usize),
+        ),
+        (
             "formatOnSaveMs",
             number(formatting::SAVE_TIMEOUT.as_millis() as usize),
         ),
@@ -243,7 +247,7 @@ fn limits() -> Json {
 /// 协议版本内新增的字段按名称协商。
 pub(in crate::app::plugins::code) fn capabilities() -> Json {
     Json::object([
-        ("revision", Json::Number(49.0)),
+        ("revision", Json::Number(50.0)),
         ("documentView", code::views::capability()),
         ("canvas", code::views::canvas_capability()),
         ("fileMarkRemoval", Json::Bool(true)),
@@ -335,6 +339,7 @@ pub(in crate::app::plugins::code) fn capabilities() -> Json {
                 "winc/canvasFrame",
                 "winc/completion",
                 "winc/format",
+                "winc/diff",
                 "winc/hover",
             ]),
         ),

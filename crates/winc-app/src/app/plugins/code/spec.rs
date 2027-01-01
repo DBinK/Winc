@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use winc_config::Json;
 use winc_config::plugin::{
-    ButtonIcon, CompletionSpec, FormattingSpec, KeybindingTarget, MainProcess, Permission,
-    Platform, Plugin, glob_matches, permits_direct,
+    ButtonIcon, CompletionSpec, DiffSpec, FormattingSpec, KeybindingTarget, MainProcess,
+    Permission, Platform, Plugin, glob_matches, permits_direct,
 };
 
 use winc_editor::Document;
@@ -83,6 +83,8 @@ pub(in crate::app) struct CodePlugin {
     pub(in crate::app) completion: Option<CompletionSpec>,
     /// 主进程格式化文档的声明。
     pub(in crate::app::plugins) formatting: Option<FormattingSpec>,
+    /// 主进程为原生差异视图提供结构化高亮的声明。
+    pub(in crate::app::plugins) diff: Option<DiffSpec>,
     /// 主进程转换说明的文档语言标识。
     pub(in crate::app) hover: Vec<String>,
     /// Winc 新建工作树后是否启动主进程来通知它。
@@ -136,6 +138,15 @@ impl CodePlugin {
     /// 主进程是否格式化语言为 `language` 的文本文档。这些文档总由进程跟踪。
     pub(super) fn formats(&self, language: &str) -> bool {
         (self.formatting.as_ref()).is_some_and(|spec| {
+            spec.languages
+                .iter()
+                .any(|each| each == "*" || each == language)
+        })
+    }
+
+    /// 主进程是否为语言为 `language` 的原生差异视图提供结构化高亮。
+    pub(super) fn diffs(&self, language: &str) -> bool {
+        (self.diff.as_ref()).is_some_and(|spec| {
             spec.languages
                 .iter()
                 .any(|each| each == "*" || each == language)
@@ -225,6 +236,7 @@ pub(in crate::app) fn resolve(
         patterns: main.document_patterns.clone(),
         completion: main.completion.clone(),
         formatting: main.formatting.clone(),
+        diff: main.diff.clone(),
         hover: main.hover.clone(),
         worktrees: main.worktrees,
         messages: main.messages,

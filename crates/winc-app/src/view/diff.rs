@@ -853,8 +853,51 @@ fn draw_body(
             );
         }
 
-        // 改动的字符：裁去文字两端的空白，并排时压淡纯空白标记，使文字改动更醒目。
-        if let (Some(h), Some(shade)) = (hunk, shade)
+        // 改动的字符：优先使用外部差异提供者（`winc/diff`）给出的结构化标记，否则回退内置逐词标记。
+        if let Some(ext) = view.external_marks.as_ref() {
+            let line_marks = if side == LEFT {
+                ext.old.get(line)
+            } else {
+                ext.new.get(line)
+            };
+            if let Some(marks) = line_marks {
+                for mark in marks {
+                    let Some(Range {
+                        start: from,
+                        end: to,
+                    }) = winc_editor::diff_view::mark_span(&chars, &mark.range)
+                    else {
+                        continue;
+                    };
+                    if to <= range.start || from >= range.end {
+                        continue;
+                    }
+                    let x0 = at(from);
+                    let x1 = at(to);
+                    let word = match mark.kind {
+                        winc_editor::diff_view::DiffMarkKind::Insert => p.diff_added.word,
+                        winc_editor::diff_view::DiffMarkKind::Delete => p.diff_deleted.word,
+                        winc_editor::diff_view::DiffMarkKind::Update => p.diff_modified.word,
+                        winc_editor::diff_view::DiffMarkKind::Move => {
+                            p.accent.alpha(p.diff_modified.word.a.max(0.24))
+                        }
+                    };
+                    draw_word_mark(frame, (x0, x1), (y, lh), word, pane.text);
+                    if mark.kind == winc_editor::diff_view::DiffMarkKind::Move
+                        && let Some(target_line) = mark.target_line
+                    {
+                        let other_side = if side == LEFT { RIGHT } else { LEFT };
+                        let hit_x0 = x0.max(pane.text.x);
+                        let hit_x1 = x1.max(x0 + 2.0).min(pane.text.x + pane.text.w);
+                        if hit_x1 > hit_x0 && y + lh > pane.text.y && y < pane.text.y + pane.text.h
+                        {
+                            let hit_rect = Rect::new(hit_x0, y, hit_x1 - hit_x0, lh);
+                            hits.push((hit_rect, DiffTarget::MoveJump(other_side, target_line)));
+                        }
+                    }
+                }
+            }
+        } else if let (Some(h), Some(shade)) = (hunk, shade)
             && let Some(marks) = view.inline[h].as_ref()
         {
             let hunk = &view.hunks[h];

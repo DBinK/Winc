@@ -17,6 +17,7 @@ mod commit;
 pub(in crate::app) mod completion;
 mod decorations;
 mod diagnostics;
+pub(in crate::app) mod diff_provider;
 mod diffs;
 mod documents;
 mod edit_suggestion;
@@ -1037,6 +1038,7 @@ impl App {
                     patterns: Vec::new(),
                     completion: None,
                     formatting: None,
+                    diff: None,
                     hover: Vec::new(),
                     worktrees: false,
                     messages: false,

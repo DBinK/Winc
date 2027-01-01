@@ -908,7 +908,11 @@ impl App {
         {
             return Target::PluginPage(index);
         }
-        if let Some(target) = hit(&self.hits.diff, x, y) {
+        if let Some(target) = self.hits.diff.iter().rev().find_map(|(rect, target)| {
+            (rect.contains(x, y)
+                && (!matches!(target, crate::app::DiffTarget::MoveJump(..)) || self.command_held()))
+            .then_some(*target)
+        }) {
             return Target::Diff(target);
         }
         if let Some(target) = hit(&self.hits.combined, x, y) {
