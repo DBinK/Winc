@@ -140,13 +140,14 @@ impl UserFiles {
     pub(super) fn defer(&mut self, doc: DocumentId, event: &PageEvent) -> Option<&mut Batch> {
         if !matches!(
             event,
-            PageEvent::Click(_)
+            PageEvent::Click(..)
                 | PageEvent::ClickItem { .. }
+                | PageEvent::NodeMenu { .. }
                 | PageEvent::Expand { .. }
                 | PageEvent::Change { .. }
                 | PageEvent::ViewClick(..)
                 | PageEvent::Activate(_)
-                | PageEvent::ClickUrl(_)
+                | PageEvent::ClickUrl(..)
                 | PageEvent::SelectionMenu { .. }
                 | PageEvent::Submit { .. }
                 | PageEvent::Key { .. }

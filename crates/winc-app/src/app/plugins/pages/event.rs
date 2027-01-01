@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use winc_config::Json;
+use winit::keyboard::ModifiersState;
 
 use super::super::code::user_files::Dropped;
 
@@ -22,14 +23,25 @@ pub(crate) enum PageEvent {
         /// 改动后的值。
         value: Json,
     },
-    /// 点击了标识为该值的按钮。
-    Click(String),
+    /// 点击了标识为该值的按钮，和点击时按住的修饰键。
+    Click(String, ModifiersState),
     /// 点击了树形列表 `id` 中的项 `item`，或在它上面按了回车。
     ClickItem {
         /// 列表标识。
         id: String,
         /// 项的标识。
         item: String,
+        /// 按住的修饰键。
+        modifiers: ModifiersState,
+    },
+    /// 用户在节点 `id` 的右键菜单中选中了 `entry`。
+    NodeMenu {
+        /// 节点标识。
+        id: String,
+        /// 菜单属于树形列表的一项时，该项的标识。
+        item: Option<String>,
+        /// 菜单项的标识。
+        entry: String,
     },
     /// 用户展开或收起了树形列表 `id` 中的项 `item`。
     Expand {
@@ -40,8 +52,8 @@ pub(crate) enum PageEvent {
         /// 是否展开。
         open: bool,
     },
-    /// 点击了 Markdown 中地址为该值的链接，该地址不是网页或邮件地址。
-    ClickUrl(String),
+    /// 点击了 Markdown 中地址为该值的链接，和点击时按住的修饰键。该地址不是网页或邮件地址。
+    ClickUrl(String, ModifiersState),
     /// 用户在选中文字的右键菜单中选择了页面附加的菜单项。
     SelectionMenu {
         /// 菜单项标识。

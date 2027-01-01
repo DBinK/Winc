@@ -284,7 +284,7 @@ impl Highlighter {
         self.known_tokens_for(line, out, limn_cache::Read::Color)
     }
 
-    /// 读取已分析的范围，正则字面量按字符串返回。
+    /// 读取已分析的范围，正则字面量和 heredoc 中的嵌入代码按字符串返回。
     pub fn known_code_tokens(&self, line: usize, out: &mut Vec<Token>) -> bool {
         self.known_tokens_for(line, out, limn_cache::Read::Code)
     }
@@ -300,7 +300,7 @@ impl Highlighter {
         self.tokens_for(text, line, out, limn_cache::Read::Color);
     }
 
-    /// 按需分析一行，正则字面量按字符串返回，供定义和用法识别使用。
+    /// 按需分析一行，正则字面量和 heredoc 中的嵌入代码按字符串返回，供定义和用法识别使用。
     pub fn code_tokens(&mut self, text: &impl Lines, line: usize, out: &mut Vec<Token>) {
         self.tokens_for(text, line, out, limn_cache::Read::Code);
     }

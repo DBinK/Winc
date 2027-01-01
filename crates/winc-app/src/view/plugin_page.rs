@@ -16,6 +16,7 @@ mod typeset;
 
 use crate::plugin_page::FieldPaint;
 
+use crate::app::hits::{PageContext, PagePopover};
 use crate::app::plugins::page_images::ImageId;
 use crate::app::plugins::pages::MediaSource;
 use std::collections::HashMap;
@@ -547,6 +548,7 @@ fn draw_row(
             content,
             click,
             drop,
+            menu,
             selected,
             hover_reveal,
             full,
@@ -716,6 +718,13 @@ fn draw_row(
             }
             if let Some(id) = drop {
                 paint.push_drop(app, rect, id);
+            }
+            if let Some(id) = menu {
+                app.hits.page_contexts.push((
+                    rect.intersect(area),
+                    paint.doc,
+                    PageContext::Menu(Arc::clone(id)),
+                ));
             }
         }
         RowKind::Heading(lines) => {

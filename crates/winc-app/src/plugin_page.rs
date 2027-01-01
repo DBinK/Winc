@@ -206,6 +206,8 @@ pub(crate) enum RowKind {
         hover_reveal: bool,
         /// 接收放下的文件时发回插件的标识。
         drop: Option<Arc<str>>,
+        /// 有右键菜单时为节点的标识。
+        menu: Option<Arc<str>>,
         /// 卡片的选中状态。
         card: Option<bool>,
         /// 是否用无边框轻底色表面绘制。

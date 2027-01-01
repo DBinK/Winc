@@ -31,7 +31,7 @@ struct Compact {
     start: u16,
     end: u16,
     kind: TokenKind,
-    /// 保存正则范围、括号是否参与配对和细分类别。
+    /// 保存代码分析中的字符串范围、括号是否参与配对和细分类别。
     flags: u8,
 }
 
@@ -462,11 +462,16 @@ impl Rows {
         let mut block = matches!(language.id, "ruby" | "yaml").then(BlockLiteral::default);
         let first_byte = cursor - base;
         let emit = |span: Range<usize>, kind, flags| {
-            last_literal.set(is_literal(kind));
+            let host_kind = if flags & limn_tokens::AS_STRING != 0 {
+                Some(TokenKind::String)
+            } else {
+                kind
+            };
+            last_literal.set(is_literal(host_kind));
 
             let block_start = block
                 .as_mut()
-                .and_then(|block| block.first_payload(language.id, source, &span, kind))
+                .and_then(|block| block.first_payload(language.id, source, &span, host_kind))
                 .map(|start| start + base);
             pending_payload.set(block.as_ref().is_some_and(|block| block.body.is_some()));
             if span.end <= first_byte {
@@ -477,7 +482,7 @@ impl Rows {
                 if block_start == Some(line.bytes.start)
                     || (span.start < line.bytes.start
                         && span.end > line.bytes.start
-                        && (is_literal(kind) || flags & limn_tokens::REGEX != 0))
+                        && is_literal(host_kind))
                 {
                     self.starts[row - first + offset] |= QUOTED;
                 }
@@ -1098,7 +1103,7 @@ impl Cache {
         out.extend(row.iter().filter_map(|span| {
             let scope = from_flags(span.flags);
             let kind = match read {
-                Read::Code if span.flags & limn_tokens::REGEX != 0 => TokenKind::String,
+                Read::Code if span.flags & limn_tokens::AS_STRING != 0 => TokenKind::String,
                 Read::Color | Read::Code
                     if span.kind != TokenKind::Text || scope.is_punctuation() =>
                 {

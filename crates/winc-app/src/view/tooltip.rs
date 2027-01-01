@@ -14,6 +14,7 @@ use crate::app::animation::TipIcon;
 use crate::app::git::blame::BlameCardHit;
 use crate::app::lsp::hover::{HoverLine, TipKey, TipLayout, TipRow};
 use crate::app::lsp::tip::{TextMap, TipCard, TipHit, TipSection, TipSource, TipSpan};
+use crate::app::plugins::page_input::HitKind;
 use crate::app::{COMMIT_ROW, CommitTarget, HistoryTarget, ResultRow};
 
 /// 绘制按钮的悬停提示。
@@ -131,7 +132,13 @@ pub(super) fn draw_tooltip(app: &mut App, frame: &mut Frame<'_>) {
         | Hover::Commit(CommitTarget::File(_) | CommitTarget::Dir(_) | CommitTarget::Sticky(..)) => {
             TipPlace::Pointer
         }
-        Hover::PluginPage(index) if app.page_tree_row(index, app.mouse()).is_some() => {
+        Hover::PluginPage(index)
+            if app
+                .hits
+                .plugin_page
+                .get(index)
+                .is_some_and(|(_, hit)| matches!(hit.kind, HitKind::TreeRow(_))) =>
+        {
             TipPlace::Pointer
         }
         _ => TipPlace::Below,
