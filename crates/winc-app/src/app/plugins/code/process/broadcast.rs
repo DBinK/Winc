@@ -315,6 +315,7 @@ impl Broadcast {
         debug_assert!(result.is_ok());
         if let Some(width) = *width {
             let tree = Arc::make_mut(&mut tree);
+            // 延续原 `wide |= *wide` 的只扩不缩语义：`winc/update` 仅在给出更宽档位时扩宽。
             tree.width = tree.width.max(width);
         }
         self.ready = Some(Delivery {

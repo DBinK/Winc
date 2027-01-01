@@ -809,6 +809,7 @@ impl PageNode {
 }
 
 /// 插件页面的宽度档位。
+/// 变体声明顺序代表宽度递增（`Standard < Wide < Full`），供 `winc/update` 取较宽值。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub(crate) enum PageWidth {
     /// 标准正文宽度。

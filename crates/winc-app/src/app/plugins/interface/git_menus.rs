@@ -152,10 +152,9 @@ impl App {
             // 选中多个文件时菜单作用于整个选区，插件菜单项只作用于一个文件，不列出。
             MenuTarget::CommitFile(..) if self.commit_multi_selected() => return None,
             MenuTarget::CommitFile(repo_root, paths) => {
-                if paths.len() != 1 {
+                let [path] = paths.as_slice() else {
                     return None;
-                }
-                let path = &paths[0];
+                };
                 let staged = self.status_in(repo_root, |s| {
                     s.entries
                         .iter()
@@ -272,5 +271,11 @@ mod tests {
 
         let multi = MenuTarget::CommitFile(repo, vec![file.clone(), file]);
         assert!(app.plugin_git_target(&all, &multi, &[], &[], &[]).is_none());
+
+        let unknown = MenuTarget::CommitFile(PathBuf::from("/missing"), vec![PathBuf::from("a")]);
+        assert!(
+            app.plugin_git_target(&all, &unknown, &[], &[], &[])
+                .is_none()
+        );
     }
 }
