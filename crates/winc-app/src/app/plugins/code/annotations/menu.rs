@@ -81,16 +81,17 @@ impl App {
         let Some(doc) = self.editor.active() else {
             return Vec::new();
         };
-        let mut notes: Vec<_> = self.plugin_notes(doc).on(key.line).collect();
+        let shown = self.plugin_notes(doc);
+        if !key.gutter {
+            return shown.get(key).into_iter().collect();
+        }
+        let mut notes: Vec<_> = shown.on(key.line).collect();
         let own =
             |shown: &ShownNote<'_>| shown.key.serial == key.serial && shown.key.index == key.index;
         if !notes.iter().any(own) {
             return Vec::new();
         }
-        notes.retain(|shown| match key.gutter {
-            true => shown.has_icon(),
-            false => own(shown),
-        });
+        notes.retain(ShownNote::has_icon);
         notes
     }
 

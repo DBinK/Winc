@@ -331,7 +331,7 @@ impl Screen<'_> {
         if let Some(suggestion) = self.doc.stored_edit_suggestion() {
             self.draw_suggestion(frame, &row, suggestion);
         }
-        self.draw_marks(frame, &row);
+        self.draw_marks(frame, &row, note_hits);
 
         self.color_line(
             &row,
@@ -473,10 +473,32 @@ impl Screen<'_> {
         );
     }
 
-    /// 绘制查找结果、光标所在词或重命名符号的其他出现和配对的括号。
-    fn draw_marks(&self, frame: &mut Frame<'_>, row: &Row<'_>) {
+    /// 绘制查找结果、光标所在词或重命名符号的其他出现、配对的括号和插件区间背景高亮。
+    fn draw_marks(&self, frame: &mut Frame<'_>, row: &Row<'_>, note_hits: &mut NoteHits) {
         let (app, p, lh, text_rect) = (self.app, &*self.app.palette, self.lh, self.text_rect);
         let (line_start, line_end) = (row.line_start, row.line_end);
+        let line_len = line_end.saturating_sub(line_start);
+        for (key, note, col_start, col_end) in self.notes.ranges_on(row.line, line_len) {
+            let Some(bg) = note.background else {
+                continue;
+            };
+            let color = bg.of(p).alpha(if p.dark { 0.24 } else { 0.20 });
+            self.spans(
+                row,
+                line_start + col_start,
+                line_start + col_end,
+                &mut |top, x0, x1| {
+                    let rect = Rect::new(x0, top + 1.0, (x1 - x0).max(2.0), lh - 2.0);
+                    frame.rect_clipped(rect, 3.0, color, text_rect);
+                    if note.responds() {
+                        let hit = rect.intersect(text_rect);
+                        if hit.w > 0.0 && hit.h > 0.0 {
+                            note_hits.push((hit, key));
+                        }
+                    }
+                },
+            );
+        }
         let shown = row.shown_cols();
         if app.snippet.is_some() {
             for range in app.snippet_highlights(self.doc.id) {

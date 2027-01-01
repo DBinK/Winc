@@ -243,7 +243,7 @@ fn limits() -> Json {
 /// 协议版本内新增的字段按名称协商。
 pub(in crate::app::plugins::code) fn capabilities() -> Json {
     Json::object([
-        ("revision", Json::Number(49.0)),
+        ("revision", Json::Number(50.0)),
         ("documentView", code::views::capability()),
         ("canvas", code::views::canvas_capability()),
         ("fileMarkRemoval", Json::Bool(true)),
@@ -543,7 +543,7 @@ pub(in crate::app::plugins::code) fn capabilities() -> Json {
                 ("winc/setBadge", "page badge tooltip"),
                 (
                     "winc/setDecorations",
-                    "document revision items.line items.text items.icon items.tone items.color items.tooltip items.tooltipIcon items.tooltipIconColor items.id items.menu items.menu.id items.menu.title items.menu.icon items.menu.disabled",
+                    "document revision items.line items.start items.end items.text items.icon items.tone items.color items.background items.tooltip items.tooltipIcon items.tooltipIconColor items.id items.menu items.menu.id items.menu.title items.menu.icon items.menu.disabled",
                 ),
                 ("winc/decorationClicked", "document revision line id item"),
                 (
