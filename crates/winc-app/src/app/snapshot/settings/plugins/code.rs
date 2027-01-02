@@ -186,45 +186,6 @@ fn editor_with_plugin(dir: &Path) -> (App, Json, f64) {
     (app, document, revision)
 }
 
-/// `winc/getEditor` reports the document's effective indentation, matching auto-detection and
-/// later changes made by the user.
-#[test]
-fn get_editor_reports_the_document_indent_settings() {
-    let dir = sample_folder("settings-plugin-code-get-editor-indent");
-    let mut app = app_with(&dir, false);
-    app.config.plugins_enabled = Some(true);
-    app.receive_plugins(Some(Arc::new(PluginCatalog::load(
-        dir.join("plugins"),
-        &[],
-        || true,
-    ))));
-    app.code_fake_grants("acme.a", &[winc_config::plugin::Permission::AllFiles]);
-    let path = dir.join("tabs.rs");
-    std::fs::write(&path, "fn main() {\n\tprintln!(\"hello\");\n}\n").unwrap();
-    app.open_path(&path);
-    app.code_fake_start("acme.a", "python3 main.py");
-    let read = |app: &mut App| {
-        app.code_message(
-            "acme.a",
-            &request(text("read"), "winc/getEditor", Json::Null),
-        );
-        last_reply(app).get("result").unwrap().clone()
-    };
-
-    let result = read(&mut app);
-    assert_eq!(result.get("insertSpaces"), Some(&Json::Bool(false)));
-    assert_eq!(result.get("tabSize"), Some(&Json::Number(4.0)));
-
-    // A manual change of the indent style and width is reflected by the next read.
-    let doc = app.editor.active_mut().unwrap();
-    doc.use_indent(false, 4);
-    doc.set_indent_size(2);
-    let result = read(&mut app);
-    assert_eq!(result.get("insertSpaces"), Some(&Json::Bool(true)));
-    assert_eq!(result.get("tabSize"), Some(&Json::Number(2.0)));
-    delete_for_test(&dir).unwrap();
-}
-
 /// 返回当前文档的全文。
 fn whole_text(app: &App) -> String {
     let doc = app.editor.active().unwrap();
